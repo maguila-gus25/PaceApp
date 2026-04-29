@@ -4,7 +4,7 @@ Base inicial do projeto de corrida full stack, criada a partir do plano de execu
 
 ## Estrutura inicial
 
-- `apps/mobile`: app React Native com Expo Router
+- `apps/mobile`: app React Native com Expo
 - `apps/api`: API Node.js com Fastify + TypeScript
 - `packages/shared-types`: tipos compartilhados
 - `infrastructure/docker`: stack local com PostgreSQL e Redis
@@ -42,3 +42,42 @@ npm run dev
 - `npm run build`
 - `npm --workspace @paceapp/api run prisma:generate`
 - `npm --workspace @paceapp/api run prisma:migrate`
+
+## Autenticacao (Dia 3)
+
+A API expoe:
+
+- `POST /auth/register` — cadastro (email, senha, nome)
+- `POST /auth/login` — login
+- `POST /auth/refresh` — novo access token (body: `refreshToken`)
+- `POST /auth/logout` — invalida refresh token (body: `refreshToken`)
+- `GET /auth/me` — perfil (header `Authorization: Bearer <accessToken>`)
+
+No `.env` da raiz, defina `JWT_SECRET` com pelo menos 16 caracteres (veja `.env.example`).
+
+### Testar com curl
+
+Com a API em `http://localhost:3333`:
+
+```bash
+# Cadastro
+curl -s -X POST http://localhost:3333/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"teste@exemplo.com","password":"senha1234","name":"Teste"}'
+
+# Login
+curl -s -X POST http://localhost:3333/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"teste@exemplo.com","password":"senha1234"}'
+
+# Me (substitua ACCESS_TOKEN)
+curl -s http://localhost:3333/auth/me \
+  -H "Authorization: Bearer ACCESS_TOKEN"
+
+# Refresh (substitua REFRESH_TOKEN)
+curl -s -X POST http://localhost:3333/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"refreshToken":"REFRESH_TOKEN"}'
+```
+
+Documentacao OpenAPI: `http://localhost:3333/docs`

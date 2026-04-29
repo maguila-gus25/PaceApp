@@ -1,11 +1,34 @@
 import cors from "@fastify/cors";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
+import { Prisma } from "@prisma/client";
 import Fastify from "fastify";
+import { ZodError } from "zod";
+import { authRoutes } from "./modules/auth/auth.routes.js";
+import { AuthError } from "./modules/auth/auth.errors.js";
 
 export function createServer() {
   const app = Fastify({
     logger: true,
+  });
+
+  app.setErrorHandler((error, _req, reply) => {
+    if (error instanceof ZodError) {
+      return reply.status(400).send({
+        error: "Validation error",
+        details: error.flatten(),
+      });
+    }
+    if (error instanceof AuthError) {
+      return reply.status(error.statusCode).send({ error: error.message });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        return reply.status(409).send({ error: "Conflict" });
+      }
+    }
+    app.log.error(error);
+    return reply.status(500).send({ error: "Internal Server Error" });
   });
 
   app.register(cors, { origin: true });
@@ -20,6 +43,8 @@ export function createServer() {
   app.register(swaggerUi, {
     routePrefix: "/docs",
   });
+
+  app.register(authRoutes);
 
   app.get("/health", async () => {
     return { status: "ok" };

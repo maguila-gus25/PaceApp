@@ -19,10 +19,14 @@
     "@fastify/cors": "latest",
     "@fastify/swagger": "latest",
     "@fastify/swagger-ui": "latest",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.4.7",
     "fastify": "latest",
+    "jose": "^6.0.10",
     "zod": "latest"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "latest",
     "prisma": "^6.15.0",
     "tsx": "latest",
