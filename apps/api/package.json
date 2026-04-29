@@ -8,10 +8,14 @@
     "dev": "tsx watch src/index.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "prisma db seed",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "dependencies": {
-    "@prisma/client": "latest",
+    "@prisma/client": "^6.15.0",
     "@fastify/cors": "latest",
     "@fastify/swagger": "latest",
     "@fastify/swagger-ui": "latest",
@@ -20,7 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "prisma": "latest",
+    "prisma": "^6.15.0",
     "tsx": "latest",
     "typescript": "latest"
   }

@@ -12,21 +12,51 @@ model User {
   email        String   @unique
   passwordHash String?
   name         String
+  avatarUrl    String?
+  bio          String?
+  totalRuns    Int      @default(0)
+  totalDistanceM Int    @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   runs Run[]
+
+  @@index([email])
 }
 
 model Run {
+  id               String     @id @default(cuid())
+  userId           String
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt        DateTime
+  finishedAt       DateTime
+  durationSeconds  Int
+  distanceMeters   Int
+  avgPaceSecPerKm  Int
+  maxPaceSecPerKm  Int
+  minPaceSecPerKm  Int
+  elevationGainM   Float      @default(0)
+  routePolyline    Json
+  startLat         Float
+  startLng         Float
+  endLat           Float
+  endLng           Float
+  createdAt        DateTime   @default(now())
+
+  splits RunSplit[]
+
+  @@index([userId, startedAt])
+  @@index([startedAt])
+}
+
+model RunSplit {
   id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  startedAt       DateTime
-  finishedAt      DateTime
-  distanceMeters  Int
-  durationSeconds Int
-  avgPaceSecPerKm Int
-  routePolyline   Json
-  createdAt       DateTime @default(now())
+  runId           String
+  run             Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  kmNumber        Int
+  paceSecPerKm    Int
+  durationSec     Int
+  elevationChange Float    @default(0)
+
+  @@index([runId])
 }
