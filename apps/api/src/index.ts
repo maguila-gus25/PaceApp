@@ -1,0 +1,15 @@
+import { createServer } from "./server.js";
+
+const app = createServer();
+const port = Number(process.env.PORT ?? 3333);
+const host = process.env.HOST ?? "0.0.0.0";
+
+app
+  .listen({ port, host })
+  .then(() => {
+    app.log.info(`API running at http://${host}:${port}`);
+  })
+  .catch((error) => {
+    app.log.error(error, "Failed to start API");
+    process.exit(1);
+  });

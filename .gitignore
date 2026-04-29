@@ -1,0 +1,12 @@
+node_modules
+.turbo
+dist
+build
+.DS_Store
+.env
+.env.*
+!.env.example
+coverage
+.expo
+.expo-shared
+apps/api/prisma/dev.db
