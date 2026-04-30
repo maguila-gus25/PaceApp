@@ -874,7 +874,7 @@ GET    /analytics/prediction     Predição de tempo para 5k/10k/21k
 
 - **Uma instância** de rastreamento GPS (`watchPositionAsync`) e **um** relógio da corrida (interval de 1s ou equivalente) vivem num **ancestral que não desmonta** enquanto a corrida estiver ativa: raiz da app (`App`), layout de um stack de “corrida ativa”, ou `ActiveRunProvider` que envolve tabs/rotas relacionadas.
 - O **Zustand** (`activeRunStore` ou `useRunTracker`) continua a ser a **fonte de estado** visível (tempo, distância espelhada do GPS, `running` / `paused`). Os componentes **só leem e desenham**; não devem ser o único sítio onde o GPS é iniciado se esse componente puder desaparecer ao navegar.
-- **Mapbox (Dia 6):** o mapa é **vista** da mesma lista de coordenadas / store. **Não** abrir um segundo `watchPositionAsync` só para o mapa.
+- **Mapa (Dia 6):** o mapa é **vista** da mesma lista de coordenadas / store. **Não** abrir um segundo `watchPositionAsync` só para o mapa.
 - **Modo demo / desenvolvimento:** evitar duas abas com **dois** `useGPS()` sem partilha de estado. Preferir observar o **mesmo** tracker (ex.: ecrã de debug que subscreve o store) ou desativar a demo durante uma corrida real.
 - **Pausa:** ao pausar, parar **de forma coordenada** o timer e a subscrição GPS (ou congelar acumulados), alinhado com a UX do plano.
 
@@ -895,7 +895,7 @@ GET    /analytics/prediction     Predição de tempo para 5k/10k/21k
 | 3 | Auth completo: register, login, JWT, refresh token, middleware |
 | 4 | Hook `useGPS` com expo-location. Lógica de distância com Haversine (**instância única** ao nível do provider de corrida; não só dentro de um ecrã que desmonta) |
 | 5 | Store Zustand para corrida ativa. Tela de corrida: timer, pace, distância ao vivo (**timer no mesmo nível estável que o GPS**) |
-| 6 | Mapa ao vivo com Mapbox. Polyline em tempo real durante corrida (**lê a mesma rota / store; sem segundo GPS**) |
+| 6 | Mapa ao vivo com `react-native-maps`. Polyline em tempo real durante corrida (**lê a mesma rota / store; sem segundo GPS**) |
 | 7 | Endpoint `POST /runs`. Salvar corrida completa no banco. Tela de detalhe básica |
 
 **Entregável:** vídeo de corrida de 5 minutos gravada, com mapa, pace e distância salvos — com **sessão contínua** (trocar entre métricas e mapa não reinicia timer nem GPS).

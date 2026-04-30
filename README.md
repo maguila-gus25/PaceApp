@@ -43,6 +43,28 @@ npm run dev
 - `npm --workspace @paceapp/api run prisma:generate`
 - `npm --workspace @paceapp/api run prisma:migrate`
 
+### Prisma Studio (ver dados salvos)
+
+No monorepo, rode Prisma pelo workspace da API:
+
+```bash
+npm --workspace @paceapp/api exec prisma studio
+```
+
+Com schema explicito:
+
+```bash
+npm --workspace @paceapp/api exec prisma studio --schema prisma/schema.prisma
+```
+
+Para atualizar schema a partir do banco (`db pull`):
+
+```bash
+npm --workspace @paceapp/api exec prisma db pull --schema prisma/schema.prisma
+```
+
+Se aparecer `sh: prisma: command not found`, significa que o comando foi executado fora do workspace da API. Use os comandos acima (ou entre em `apps/api` antes de usar `npx prisma ...`).
+
 ## Autenticacao (Dia 3)
 
 A API expoe:
