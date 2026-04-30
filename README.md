@@ -96,3 +96,29 @@ No app, use **Iniciar rastreamento** (permissão de localização) e mova-se ao 
 - `apps/mobile/hooks/useRunTimer.ts`: incrementa o tempo a cada 1s enquanto `running`.
 - `apps/mobile/utils/pace.ts`: pace médio (min/km) e formatação do timer.
 - Aba **Corrida** no app: timer grande, distância, pace médio, Iniciar / Pausar / Retomar / Encerrar (GPS pausa junto no “Pausar”).
+
+## Mapa ao vivo (Dia 6)
+
+- `react-native-maps` no mobile para renderizar a rota em tempo real.
+- `apps/mobile/screens/ActiveRunScreen.tsx` desenha a `Polyline` com os pontos de `gps.points` da sessão ativa.
+- O mapa usa a **mesma sessão de GPS** do `ActiveRunSessionProvider` (sem segundo `watchPositionAsync`).
+
+## Persistencia da corrida (Dia 7)
+
+- API: `POST /runs` (autenticado) em `apps/api/src/modules/runs/runs.routes.ts`.
+- Payload minimo: `startedAt`, `finishedAt`, `durationSeconds`, `distanceMeters`, `routePolyline`.
+- Ao salvar, a API cria `Run` e incrementa `user.totalRuns` e `user.totalDistanceM`.
+- Mobile: ao **Encerrar** em `apps/mobile/screens/ActiveRunScreen.tsx`, envia os dados para API e guarda o resumo da ultima corrida.
+- Tela basica de detalhe: aba **Ultima** (`apps/mobile/screens/RunDetailScreen.tsx`).
+
+### Variaveis no mobile para salvar corrida
+
+Defina no ambiente do Expo:
+
+- `EXPO_PUBLIC_API_URL` (ex.: `http://localhost:3333`)
+
+### Login no app (sem token manual)
+
+- Aba **Conta** no mobile (`apps/mobile/screens/AuthScreen.tsx`) faz login com email/senha.
+- Sessao (access + refresh token) fica salva localmente via AsyncStorage.
+- Ao encerrar corrida, o app valida/renova token automaticamente antes de chamar `POST /runs`.

@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import MapView, { Marker, Polyline } from "react-native-maps";
 import { useGpsTracking } from "../providers/ActiveRunSessionProvider";
+import { useAuthSession } from "../providers/AuthSessionProvider";
 import { useActiveRunStore } from "../stores/activeRunStore";
+import { saveRun, type SavedRun } from "../utils/api";
 import { formatElapsed, formatPaceMinKm, paceSecPerKm } from "../utils/pace";
 
 function formatDistance(meters: number): string {
@@ -11,8 +14,19 @@ function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(2)} km`;
 }
 
-export function ActiveRunScreen() {
+type ActiveRunScreenProps = {
+  onRunSaved: (run: SavedRun) => void;
+};
+
+export function ActiveRunScreen({ onRunSaved }: ActiveRunScreenProps) {
   const gps = useGpsTracking();
+  const auth = useAuthSession();
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const mapCoordinates = gps.points.map((point) => ({
+    latitude: point.lat,
+    longitude: point.lng,
+  }));
+  const lastMapPoint = mapCoordinates[mapCoordinates.length - 1];
 
   const status = useActiveRunStore((s) => s.status);
   const elapsedSeconds = useActiveRunStore((s) => s.elapsedSeconds);
@@ -30,8 +44,10 @@ export function ActiveRunScreen() {
   }, [gps.distanceMeters, setDistanceMeters, status]);
 
   const pace = paceSecPerKm(elapsedSeconds, distanceMeters);
+  const canFinish = elapsedSeconds > 0 && gps.points.length > 0;
 
   const handleStart = () => {
+    setSaveError(null);
     start();
     void gps.startTracking();
   };
@@ -46,9 +62,35 @@ export function ActiveRunScreen() {
     void gps.resumeTracking();
   };
 
-  const handleStop = () => {
-    stop();
+  const handleStop = async () => {
+    const statusBeforeStop = status;
+    const routeBeforeStop = [...gps.points];
+    const elapsedBeforeStop = elapsedSeconds;
+    const distanceBeforeStop = distanceMeters;
+    const finishedAt = new Date();
+    const startedAt = new Date(finishedAt.getTime() - elapsedBeforeStop * 1000);
+
     gps.stopTracking();
+    stop();
+
+    if (statusBeforeStop !== "idle" && canFinish) {
+      try {
+        setSaveError(null);
+        const saved = await saveRun({
+          startedAt,
+          finishedAt,
+          durationSeconds: elapsedBeforeStop,
+          distanceMeters: distanceBeforeStop,
+          routePolyline: routeBeforeStop,
+          accessToken: await auth.getValidAccessToken(),
+        });
+        onRunSaved(saved);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Falha ao salvar corrida.";
+        setSaveError(msg);
+      }
+    }
+
     gps.resetTrack();
   };
 
@@ -75,7 +117,36 @@ export function ActiveRunScreen() {
         </View>
       </View>
 
+      <View style={styles.mapCard}>
+        <Text style={styles.metricLabel}>Rota ao vivo</Text>
+        <MapView
+          style={styles.map}
+          initialRegion={{
+            latitude: lastMapPoint?.latitude ?? -23.55052,
+            longitude: lastMapPoint?.longitude ?? -46.633308,
+            latitudeDelta: 0.008,
+            longitudeDelta: 0.008,
+          }}
+          region={
+            lastMapPoint
+              ? {
+                  latitude: lastMapPoint.latitude,
+                  longitude: lastMapPoint.longitude,
+                  latitudeDelta: 0.008,
+                  longitudeDelta: 0.008,
+                }
+              : undefined
+          }
+        >
+          {mapCoordinates.length > 1 ? (
+            <Polyline coordinates={mapCoordinates} strokeColor="#10b981" strokeWidth={4} />
+          ) : null}
+          {lastMapPoint ? <Marker coordinate={lastMapPoint} title="Posição atual" /> : null}
+        </MapView>
+      </View>
+
       {gps.error ? <Text style={styles.error}>{gps.error}</Text> : null}
+      {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
 
       <View style={styles.actions}>
         {status === "idle" ? (
@@ -89,7 +160,7 @@ export function ActiveRunScreen() {
             <Pressable style={[styles.btn, styles.btnWarn]} onPress={handlePause}>
               <Text style={styles.btnText}>Pausar</Text>
             </Pressable>
-            <Pressable style={[styles.btn, styles.btnGhost]} onPress={handleStop}>
+            <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => void handleStop()}>
               <Text style={styles.btnGhostText}>Encerrar</Text>
             </Pressable>
           </View>
@@ -100,7 +171,10 @@ export function ActiveRunScreen() {
             <Pressable style={[styles.btn, styles.btnGo, styles.btnHalf]} onPress={handleResume}>
               <Text style={styles.btnText}>Retomar</Text>
             </Pressable>
-            <Pressable style={[styles.btn, styles.btnStop, styles.btnHalf]} onPress={handleStop}>
+            <Pressable
+              style={[styles.btn, styles.btnStop, styles.btnHalf]}
+              onPress={() => void handleStop()}
+            >
               <Text style={styles.btnText}>Encerrar</Text>
             </Pressable>
           </View>
@@ -154,6 +228,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     gap: 6,
+  },
+  mapCard: {
+    backgroundColor: "#1f2937",
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
+  },
+  map: {
+    width: "100%",
+    height: 220,
+    borderRadius: 10,
   },
   metricLabel: {
     color: "#9ca3af",
