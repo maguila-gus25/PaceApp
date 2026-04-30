@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Polyline } from "react-native-maps";
 import { Bar, CartesianChart } from "victory-native";
 import { useAuthSession } from "../providers/AuthSessionProvider";
-import { getLatestRun, type RunDetail } from "../utils/api";
+import {
+  getLatestRun,
+  getMySubscription,
+  getRunAnalysis,
+  requestRunAnalysis,
+  type RunDetail,
+} from "../utils/api";
 import { formatElapsed, formatPaceMinKm } from "../utils/pace";
 
 function formatDistance(meters: number): string {
@@ -17,6 +23,9 @@ export function RunDetailScreen() {
   const auth = useAuthSession();
   const [run, setRun] = useState<RunDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [analysisStatus, setAnalysisStatus] = useState<string | null>(null);
+  const [analysisText, setAnalysisText] = useState<string | null>(null);
+  const [isPremium, setIsPremium] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -24,6 +33,8 @@ export function RunDetailScreen() {
       try {
         const token = await auth.getValidAccessToken();
         const latest = await getLatestRun(token);
+        const sub = await getMySubscription(token);
+        setIsPremium(sub.plan === "PREMIUM" && sub.status === "ACTIVE");
         if (mounted) setRun(latest);
       } catch (e) {
         if (mounted) setError(e instanceof Error ? e.message : "Falha ao carregar corrida.");
@@ -54,6 +65,17 @@ export function RunDetailScreen() {
     x: split.kmNumber,
     y: split.paceSecPerKm,
   }));
+  const handleAnalyze = async () => {
+    try {
+      const token = await auth.getValidAccessToken();
+      await requestRunAnalysis(token, run.id);
+      const analysis = await getRunAnalysis(token, run.id);
+      setAnalysisStatus(analysis.status);
+      setAnalysisText(analysis.summary);
+    } catch (e) {
+      setAnalysisText(e instanceof Error ? e.message : "Falha ao gerar análise.");
+    }
+  };
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
@@ -135,6 +157,20 @@ export function RunDetailScreen() {
           </View>
         ))}
       </View>
+      <View style={styles.card}>
+        <Text style={styles.label}>Análise IA</Text>
+        {isPremium ? (
+          <>
+            <Pressable style={styles.analyzeBtn} onPress={() => void handleAnalyze()}>
+              <Text style={styles.analyzeBtnText}>Gerar análise</Text>
+            </Pressable>
+            {analysisStatus ? <Text style={styles.value}>Status: {analysisStatus}</Text> : null}
+            {analysisText ? <Text style={styles.value}>{analysisText}</Text> : null}
+          </>
+        ) : (
+          <Text style={styles.value}>Disponível apenas para usuários Premium.</Text>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -207,5 +243,15 @@ const styles = StyleSheet.create({
   },
   chartWrap: {
     height: 220,
+  },
+  analyzeBtn: {
+    backgroundColor: "#065f46",
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  analyzeBtnText: {
+    color: "#ecfdf5",
+    fontWeight: "700",
   },
 });

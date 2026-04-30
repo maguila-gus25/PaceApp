@@ -180,6 +180,53 @@ Variaveis esperadas na API para upload:
 - Mobile: corridas que falham no `POST /runs` sao enfileiradas localmente (`AsyncStorage`).
 - Mobile: sincronizacao automatica da fila pendente quando a conexao volta (via NetInfo).
 
+## Semana 3 (Dias 15-21)
+
+### Dia 15 - Follows + busca de usuarios
+
+- API: `POST /social/follow/:userId`, `DELETE /social/follow/:userId`, `GET /social/search?q=`.
+- Mobile: `SocialScreen` com busca e botoes de seguir/deixar de seguir.
+
+### Dia 16 - Feed social com cursor
+
+- API: `GET /social/feed` com `cursor` (baseado em `createdAt`) e `limit`.
+- Mobile: feed paginado com "Carregar mais".
+
+### Dia 17 - Worker BullMQ
+
+- API cria job de analise ao salvar corrida (`POST /runs`).
+- Fallback: se fila nao estiver disponivel, rota de IA consegue processar de forma direta.
+- Worker: `npm --workspace @paceapp/api run worker:analysis`.
+
+### Dia 18 - Integracao Claude
+
+- Servico de analise usa Claude quando `CLAUDE_API_KEY` estiver definido.
+- Sem chave, usa fallback local para nao quebrar fluxo.
+- Endpoints: `POST /ai/analyze/:runId` e `GET /ai/analysis/:runId`.
+
+### Dia 19 - Push quando analise pronta
+
+- API: `POST /notifications/register-device` para registrar token Expo por usuario.
+- Worker/IA tenta publicar evento em SNS quando a analise conclui.
+- Mobile registra token com `expo-notifications` (best-effort).
+
+### Dia 20 - Stripe subscription
+
+- API: `POST /billing/checkout`, `POST /billing/webhook`, `GET /billing/me-subscription`.
+- Atualiza assinatura e role do usuario para `PREMIUM` quando checkout completa.
+
+### Dia 21 - Upgrade e bloqueio para free
+
+- Mobile: `UpgradeScreen` para iniciar checkout.
+- `RunDetailScreen` bloqueia acao de "Análise IA" para usuarios free.
+
+Variaveis esperadas para Semana 3:
+
+- IA: `CLAUDE_API_KEY`, `CLAUDE_MODEL` (opcional)
+- Fila: `REDIS_URL`
+- Push SNS: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SNS_TOPIC_ARN`
+- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL`, `STRIPE_WEBHOOK_SECRET`
+
 ### Variaveis no mobile para salvar corrida
 
 Defina no ambiente do Expo:

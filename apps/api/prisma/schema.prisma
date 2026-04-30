@@ -7,6 +7,30 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  FREE
+  PREMIUM
+}
+
+enum AnalysisStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  INACTIVE
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -14,6 +38,7 @@ model User {
   name         String
   avatarUrl    String?
   bio          String?
+  role         UserRole @default(FREE)
   totalRuns    Int      @default(0)
   totalDistanceM Int    @default(0)
   createdAt    DateTime @default(now())
@@ -21,6 +46,10 @@ model User {
 
   runs          Run[]
   refreshTokens RefreshToken[]
+  following      Follow[]        @relation("FollowFollower")
+  followers      Follow[]        @relation("FollowFollowing")
+  pushDevices    PushDevice[]
+  subscriptions  Subscription[]
 
   @@index([email])
 }
@@ -40,6 +69,7 @@ model Run {
   id               String     @id @default(cuid())
   userId           String
   user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isPublic         Boolean    @default(true)
   startedAt        DateTime
   finishedAt       DateTime
   durationSeconds  Int
@@ -56,6 +86,7 @@ model Run {
   createdAt        DateTime   @default(now())
 
   splits RunSplit[]
+  analysis RunAnalysis?
 
   @@index([userId, startedAt])
   @@index([startedAt])
@@ -71,4 +102,57 @@ model RunSplit {
   elevationChange Float    @default(0)
 
   @@index([runId])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowFollowing", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model RunAnalysis {
+  id         String         @id @default(cuid())
+  runId      String         @unique
+  run        Run            @relation(fields: [runId], references: [id], onDelete: Cascade)
+  status     AnalysisStatus @default(PENDING)
+  summary    String?
+  rawJson    Json?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+model PushDevice {
+  id            String   @id @default(cuid())
+  userId        String
+  expoPushToken String   @unique
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan              SubscriptionPlan   @default(FREE)
+  status            SubscriptionStatus @default(INACTIVE)
+  stripeCustomerId  String?
+  stripeSessionId   String?
+  stripeSubId       String?
+  currentPeriodEnd  DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([userId])
+  @@index([userId])
 }

@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from "fastify";
+import { enqueueRunAnalysisJob } from "../../lib/queue.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { prisma } from "../../lib/prisma.js";
 import { createRunSchema, type CreateRunInput } from "./runs.schema.js";
@@ -148,6 +149,13 @@ export const runRoutes: FastifyPluginAsync = async (app) => {
 
       return created;
     });
+
+    await prisma.runAnalysis.upsert({
+      where: { runId: run.id },
+      create: { runId: run.id, status: "PENDING" },
+      update: { status: "PENDING" },
+    });
+    await enqueueRunAnalysisJob({ runId: run.id, userId });
 
     return reply.status(201).send({
       id: run.id,

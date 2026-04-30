@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/index.ts",
+    "worker:analysis": "tsx src/workers/analysis.worker.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
@@ -16,7 +17,9 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1039.0",
+    "@aws-sdk/client-sns": "^3.1039.0",
     "@aws-sdk/s3-request-presigner": "^3.1039.0",
+    "@anthropic-ai/sdk": "^0.57.0",
     "@fastify/cors": "latest",
     "@fastify/swagger": "latest",
     "@fastify/swagger-ui": "latest",
@@ -24,7 +27,10 @@
     "bcryptjs": "^3.0.2",
     "dotenv": "^16.4.7",
     "fastify": "latest",
+    "bullmq": "^5.58.0",
+    "ioredis": "^5.8.1",
     "jose": "^6.0.10",
+    "stripe": "^18.5.0",
     "zod": "latest"
   },
   "devDependencies": {

@@ -6,7 +6,11 @@ import Fastify from "fastify";
 import { ZodError } from "zod";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthError } from "./modules/auth/auth.errors.js";
+import { aiRoutes } from "./modules/ai/ai.routes.js";
+import { billingRoutes } from "./modules/billing/billing.routes.js";
+import { notificationRoutes } from "./modules/notifications/notifications.routes.js";
 import { runRoutes } from "./modules/runs/runs.routes.js";
+import { socialRoutes } from "./modules/social/social.routes.js";
 import { userRoutes } from "./modules/users/users.routes.js";
 
 export function createServer() {
@@ -49,6 +53,10 @@ export function createServer() {
   app.register(authRoutes);
   app.register(runRoutes);
   app.register(userRoutes);
+  app.register(socialRoutes);
+  app.register(aiRoutes);
+  app.register(notificationRoutes);
+  app.register(billingRoutes);
 
   app.get("/health", async () => {
     return { status: "ok" };

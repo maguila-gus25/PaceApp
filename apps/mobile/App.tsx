@@ -1,4 +1,6 @@
 import { StatusBar } from "expo-status-bar";
+import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
 import NetInfo from "@react-native-community/netinfo";
 import { useEffect, useState } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
@@ -11,9 +13,11 @@ import { HomeGPSDemo } from "./screens/HomeGPSDemo";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { PublicProfileScreen } from "./screens/PublicProfileScreen";
 import { RunDetailScreen } from "./screens/RunDetailScreen";
-import { syncPendingRuns } from "./utils/api";
+import { SocialScreen } from "./screens/SocialScreen";
+import { UpgradeScreen } from "./screens/UpgradeScreen";
+import { registerPushToken, syncPendingRuns } from "./utils/api";
 
-type Tab = "run" | "detail" | "dashboard" | "profile" | "public" | "demo";
+type Tab = "run" | "detail" | "dashboard" | "profile" | "public" | "social" | "upgrade" | "demo";
 
 export default function App() {
   return (
@@ -44,6 +48,26 @@ function AppContent() {
     return () => {
       unsub();
     };
+  }, [getValidAccessToken]);
+
+  useEffect(() => {
+    void (async () => {
+      if (!Device.isDevice) return;
+      try {
+        const { status: existingStatus } = await Notifications.getPermissionsAsync();
+        let finalStatus = existingStatus;
+        if (existingStatus !== "granted") {
+          const { status } = await Notifications.requestPermissionsAsync();
+          finalStatus = status;
+        }
+        if (finalStatus !== "granted") return;
+        const tokenResponse = await Notifications.getExpoPushTokenAsync();
+        const token = await getValidAccessToken();
+        await registerPushToken(token, tokenResponse.data);
+      } catch {
+        // Push registration is best-effort and should not block app usage.
+      }
+    })();
   }, [getValidAccessToken]);
 
   if (!isReady) {
@@ -97,6 +121,18 @@ function AppContent() {
           >
             <Text style={[styles.tabText, tab === "demo" && styles.tabTextActive]}>GPS demo</Text>
           </Pressable>
+          <Pressable
+            style={[styles.tab, tab === "social" && styles.tabActive]}
+            onPress={() => setTab("social")}
+          >
+            <Text style={[styles.tabText, tab === "social" && styles.tabTextActive]}>Social</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.tab, tab === "upgrade" && styles.tabActive]}
+            onPress={() => setTab("upgrade")}
+          >
+            <Text style={[styles.tabText, tab === "upgrade" && styles.tabTextActive]}>Premium</Text>
+          </Pressable>
       </View>
       <View style={styles.body}>
         {syncMessage ? <Text style={styles.syncText}>{syncMessage}</Text> : null}
@@ -105,6 +141,8 @@ function AppContent() {
         {tab === "dashboard" ? <DashboardScreen /> : null}
         {tab === "profile" ? <ProfileScreen /> : null}
         {tab === "public" ? <PublicProfileScreen /> : null}
+        {tab === "social" ? <SocialScreen /> : null}
+        {tab === "upgrade" ? <UpgradeScreen /> : null}
         {tab === "demo" ? <HomeGPSDemo /> : null}
       </View>
     </ActiveRunSessionProvider>

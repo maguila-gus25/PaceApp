@@ -63,6 +63,30 @@ export type PublicRun = {
   avgPaceSecPerKm: number;
 };
 
+export type SocialUser = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  bio: string | null;
+};
+
+export type FeedItem = {
+  id: string;
+  userId: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  avgPaceSecPerKm: number;
+  createdAt: string;
+  user: { id: string; name: string; avatarUrl: string | null };
+};
+
+export type SubscriptionData = {
+  plan: "FREE" | "PREMIUM";
+  status: "INACTIVE" | "ACTIVE" | "PAST_DUE" | "CANCELED";
+  checkoutUrl?: string | null;
+  warning?: string;
+};
+
 export type SaveRunInput = {
   startedAt: Date;
   finishedAt: Date;
@@ -222,4 +246,88 @@ export async function syncPendingRuns(getAccessToken: () => Promise<string>): Pr
 
   await AsyncStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(pending));
   return synced;
+}
+
+export async function searchUsers(accessToken: string, query: string): Promise<SocialUser[]> {
+  const res = await fetch(buildApiUrl(`/social/search?q=${encodeURIComponent(query)}`), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as SocialUser[];
+}
+
+export async function followUser(accessToken: string, userId: string): Promise<void> {
+  const res = await fetch(buildApiUrl(`/social/follow/${userId}`), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+}
+
+export async function unfollowUser(accessToken: string, userId: string): Promise<void> {
+  const res = await fetch(buildApiUrl(`/social/follow/${userId}`), {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+}
+
+export async function getFeed(
+  accessToken: string,
+  cursor?: string
+): Promise<{ items: FeedItem[]; nextCursor: string | null }> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const res = await fetch(buildApiUrl(`/social/feed${query}`), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as { items: FeedItem[]; nextCursor: string | null };
+}
+
+export async function requestRunAnalysis(accessToken: string, runId: string): Promise<void> {
+  const res = await fetch(buildApiUrl(`/ai/analyze/${runId}`), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+}
+
+export async function getRunAnalysis(
+  accessToken: string,
+  runId: string
+): Promise<{ status: string; summary: string | null }> {
+  const res = await fetch(buildApiUrl(`/ai/analysis/${runId}`), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as { status: string; summary: string | null };
+}
+
+export async function registerPushToken(accessToken: string, expoPushToken: string): Promise<void> {
+  const res = await fetch(buildApiUrl("/notifications/register-device"), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ expoPushToken }),
+  });
+  if (!res.ok) throw await parseError(res);
+}
+
+export async function createBillingCheckout(accessToken: string): Promise<SubscriptionData> {
+  const res = await fetch(buildApiUrl("/billing/checkout"), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as SubscriptionData;
+}
+
+export async function getMySubscription(accessToken: string): Promise<SubscriptionData> {
+  const res = await fetch(buildApiUrl("/billing/me-subscription"), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as SubscriptionData;
 }
