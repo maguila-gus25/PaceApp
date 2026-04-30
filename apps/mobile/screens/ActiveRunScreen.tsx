@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useGPS } from "../hooks/useGPS";
-import { useRunTimer } from "../hooks/useRunTimer";
+import { useGpsTracking } from "../providers/ActiveRunSessionProvider";
 import { useActiveRunStore } from "../stores/activeRunStore";
 import { formatElapsed, formatPaceMinKm, paceSecPerKm } from "../utils/pace";
 
@@ -13,8 +12,7 @@ function formatDistance(meters: number): string {
 }
 
 export function ActiveRunScreen() {
-  const gps = useGPS();
-  useRunTimer();
+  const gps = useGpsTracking();
 
   const status = useActiveRunStore((s) => s.status);
   const elapsedSeconds = useActiveRunStore((s) => s.elapsedSeconds);

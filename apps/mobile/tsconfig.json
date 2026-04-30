@@ -5,6 +5,7 @@
   },
   "include": [
     "App.tsx",
+    "providers/**/*.tsx",
     "hooks/**/*.ts",
     "screens/**/*.tsx",
     "stores/**/*.ts",

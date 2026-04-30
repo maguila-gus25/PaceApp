@@ -6,7 +6,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useGPS } from "../hooks/useGPS";
+import { useGpsTracking } from "../providers/ActiveRunSessionProvider";
 
 function formatDistance(meters: number): string {
   if (meters < 1000) {
@@ -16,7 +16,7 @@ function formatDistance(meters: number): string {
 }
 
 export function HomeGPSDemo() {
-  const gps = useGPS();
+  const gps = useGpsTracking();
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>

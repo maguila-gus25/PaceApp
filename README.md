@@ -86,6 +86,7 @@ Documentacao OpenAPI: `http://localhost:3333/docs`
 
 - `apps/mobile/hooks/useGPS.ts`: `expo-location` com `watchPositionAsync`, acumula distância com Haversine.
 - `apps/mobile/utils/haversine.ts`: fórmula de Haversine e soma ao longo de uma polilinha.
+- `apps/mobile/providers/ActiveRunSessionProvider.tsx`: **uma única instância** de GPS (e timer da corrida) montada na raiz; trocar entre as abas **Corrida** e **GPS demo** não interrompe o rastreamento nem o cronómetro.
 
 No app, use **Iniciar rastreamento** (permissão de localização) e mova-se ao ar livre para ver a distância subir.
 
