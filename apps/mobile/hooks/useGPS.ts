@@ -21,20 +21,13 @@ export function useGPS() {
     return status === Location.PermissionStatus.GRANTED;
   }, []);
 
-  const startTracking = useCallback(async () => {
-    setError(null);
-    const granted = await requestPermission();
-    if (!granted) {
-      setError("Permissão de localização negada.");
-      return;
+  const beginWatch = useCallback(async (resetPath: boolean) => {
+    if (resetPath) {
+      previousRef.current = null;
+      setDistanceMeters(0);
+      setPoints([]);
+      setLastPoint(null);
     }
-
-    subscriptionRef.current?.remove();
-    subscriptionRef.current = null;
-    previousRef.current = null;
-    setDistanceMeters(0);
-    setPoints([]);
-    setLastPoint(null);
 
     const sub = await Location.watchPositionAsync(
       {
@@ -60,7 +53,37 @@ export function useGPS() {
     );
     subscriptionRef.current = sub;
     setIsTracking(true);
-  }, [requestPermission]);
+  }, []);
+
+  const startTracking = useCallback(async () => {
+    setError(null);
+    const granted = await requestPermission();
+    if (!granted) {
+      setError("Permissão de localização negada.");
+      return;
+    }
+    subscriptionRef.current?.remove();
+    subscriptionRef.current = null;
+    await beginWatch(true);
+  }, [beginWatch, requestPermission]);
+
+  const pauseTracking = useCallback(() => {
+    subscriptionRef.current?.remove();
+    subscriptionRef.current = null;
+    setIsTracking(false);
+  }, []);
+
+  const resumeTracking = useCallback(async () => {
+    setError(null);
+    const granted = await requestPermission();
+    if (!granted) {
+      setError("Permissão de localização negada.");
+      return;
+    }
+    subscriptionRef.current?.remove();
+    subscriptionRef.current = null;
+    await beginWatch(false);
+  }, [beginWatch, requestPermission]);
 
   const stopTracking = useCallback(() => {
     subscriptionRef.current?.remove();
@@ -100,6 +123,8 @@ export function useGPS() {
     error,
     requestPermission,
     startTracking,
+    pauseTracking,
+    resumeTracking,
     stopTracking,
     resetTrack,
   };

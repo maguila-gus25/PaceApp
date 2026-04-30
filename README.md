@@ -88,3 +88,10 @@ Documentacao OpenAPI: `http://localhost:3333/docs`
 - `apps/mobile/utils/haversine.ts`: fórmula de Haversine e soma ao longo de uma polilinha.
 
 No app, use **Iniciar rastreamento** (permissão de localização) e mova-se ao ar livre para ver a distância subir.
+
+## Corrida ativa (Dia 5)
+
+- `apps/mobile/stores/activeRunStore.ts`: Zustand com `idle` / `running` / `paused`, tempo (`elapsedSeconds`) e distância espelhada do GPS.
+- `apps/mobile/hooks/useRunTimer.ts`: incrementa o tempo a cada 1s enquanto `running`.
+- `apps/mobile/utils/pace.ts`: pace médio (min/km) e formatação do timer.
+- Aba **Corrida** no app: timer grande, distância, pace médio, Iniciar / Pausar / Retomar / Encerrar (GPS pausa junto no “Pausar”).
