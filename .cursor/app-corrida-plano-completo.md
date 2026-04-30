@@ -18,6 +18,7 @@
 7. [Modelo de Banco de Dados](#7-modelo-de-banco-de-dados)
 8. [APIs Necessárias](#8-apis-necessárias)
 9. [Cronograma de 30 Dias](#9-cronograma-de-30-dias)
+   - [Corrida ativa unificada (timer + GPS + mapa)](#corrida-ativa-unificada)
 10. [Modo Contratação](#10-modo-contratação)
 
 ---
@@ -863,21 +864,41 @@ GET    /analytics/prediction     Predição de tempo para 5k/10k/21k
 
 ## 9. Cronograma de 30 Dias
 
+<a id="corrida-ativa-unificada"></a>
+
+### Corrida ativa unificada (timer + GPS + mapa)
+
+**Requisito de produto:** durante uma sessão de corrida, **timer**, **GPS** (distância, pontos da rota) e **mapa** (polyline ao vivo) devem funcionar **ao mesmo tempo** e **sem interromper** quando o utilizador troca de vista (métricas em ecrã cheio, mapa, outra aba interna, etc.). O entregável da Semana 1 pressupõe uma **única sessão contínua**, não três fluxos independentes.
+
+**Implementação recomendada**
+
+- **Uma instância** de rastreamento GPS (`watchPositionAsync`) e **um** relógio da corrida (interval de 1s ou equivalente) vivem num **ancestral que não desmonta** enquanto a corrida estiver ativa: raiz da app (`App`), layout de um stack de “corrida ativa”, ou `ActiveRunProvider` que envolve tabs/rotas relacionadas.
+- O **Zustand** (`activeRunStore` ou `useRunTracker`) continua a ser a **fonte de estado** visível (tempo, distância espelhada do GPS, `running` / `paused`). Os componentes **só leem e desenham**; não devem ser o único sítio onde o GPS é iniciado se esse componente puder desaparecer ao navegar.
+- **Mapbox (Dia 6):** o mapa é **vista** da mesma lista de coordenadas / store. **Não** abrir um segundo `watchPositionAsync` só para o mapa.
+- **Modo demo / desenvolvimento:** evitar duas abas com **dois** `useGPS()` sem partilha de estado. Preferir observar o **mesmo** tracker (ex.: ecrã de debug que subscreve o store) ou desativar a demo durante uma corrida real.
+- **Pausa:** ao pausar, parar **de forma coordenada** o timer e a subscrição GPS (ou congelar acumulados), alinhado com a UX do plano.
+
+**Anti-padrão (explicitamente fora do plano):** timer + GPS apenas dentro de um `Screen` que **desmonta** ao mudar de tab — isso corta a sessão e impede cumprir o requisito acima.
+
+**Referência nos dias 4–6:** aplicar esta secção ao implementar o hook GPS, a store/tela de corrida e o mapa; o Dia 7 reutiliza os mesmos dados agregados para `POST /runs`.
+
+---
+
 ### Semana 1 — Fundação e GPS (dias 1–7)
 
-**Objetivos:** projeto configurado, GPS funcionando, corrida básica gravando.
+**Objetivos:** projeto configurado, GPS funcionando, corrida básica gravando; **timer, GPS e mapa partilham a mesma sessão ativa** (ver [Corrida ativa unificada](#corrida-ativa-unificada)).
 
 | Dia | Tarefa |
 |-----|--------|
 | 1 | Setup monorepo (Turborepo), expo init, fastify init, prisma init, docker-compose local |
 | 2 | Schema do banco: users, runs, splits. Migrations. Seed de dados de teste |
 | 3 | Auth completo: register, login, JWT, refresh token, middleware |
-| 4 | Hook `useGPS` com expo-location. Lógica de distância com Haversine |
-| 5 | Store Zustand para corrida ativa. Tela de corrida: timer, pace, distância ao vivo |
-| 6 | Mapa ao vivo com Mapbox. Polyline em tempo real durante corrida |
+| 4 | Hook `useGPS` com expo-location. Lógica de distância com Haversine (**instância única** ao nível do provider de corrida; não só dentro de um ecrã que desmonta) |
+| 5 | Store Zustand para corrida ativa. Tela de corrida: timer, pace, distância ao vivo (**timer no mesmo nível estável que o GPS**) |
+| 6 | Mapa ao vivo com Mapbox. Polyline em tempo real durante corrida (**lê a mesma rota / store; sem segundo GPS**) |
 | 7 | Endpoint `POST /runs`. Salvar corrida completa no banco. Tela de detalhe básica |
 
-**Entregável:** vídeo de corrida de 5 minutos gravada, com mapa, pace e distância salvos.
+**Entregável:** vídeo de corrida de 5 minutos gravada, com mapa, pace e distância salvos — com **sessão contínua** (trocar entre métricas e mapa não reinicia timer nem GPS).
 
 ---
 
