@@ -133,6 +133,53 @@ No app, use **Iniciar rastreamento** (permissão de localização) e mova-se ao 
 - Mobile: ao **Encerrar** em `apps/mobile/screens/ActiveRunScreen.tsx`, envia os dados para API e guarda o resumo da ultima corrida.
 - Tela basica de detalhe: aba **Ultima** (`apps/mobile/screens/RunDetailScreen.tsx`).
 
+## Splits por km (Dia 8)
+
+- A API calcula automaticamente os splits por km no `POST /runs` usando os pontos do `routePolyline` (lat/lng/timestamp).
+- Cada split completo de 1 km e salvo em `RunSplit` com `kmNumber`, `durationSec` e `paceSecPerKm`.
+- O calculo usa interpolacao entre pontos de GPS para fechar o km mesmo quando a amostragem nao cai exatamente no marco de 1000m.
+
+## Semana 2 (Dias 9-14)
+
+### Dia 9 - Detalhe completo da corrida
+
+- API: `GET /runs/latest`, `GET /runs/:id` e `GET /runs` (autenticados), retornando rota + splits.
+- Mobile: `RunDetailScreen` agora mostra mapa da rota, tabela de splits e grafico de pace por km.
+
+### Dia 10 - Altitude e elevacao
+
+- GPS do mobile inclui `altitude` em cada ponto quando disponivel.
+- API calcula `elevationGainM` automaticamente ao salvar corrida (`POST /runs`) quando o payload nao envia elevacao explicita.
+- Tela de detalhe exibe elevacao acumulada.
+
+### Dia 11 - Dashboard pessoal
+
+- API: `GET /users/me/dashboard` com totais, corridas no mes e PRs de 5k/10k.
+- Mobile: nova `DashboardScreen` consumindo esses dados.
+
+### Dia 12 - Foto de perfil (S3 presigned URL)
+
+- API: `POST /users/me/avatar-upload-url` gera URL assinada para upload e URL publica.
+- API: `PATCH /users/me` atualiza `name`, `bio` e `avatarUrl`.
+- Mobile: `ProfileScreen` com selecao de imagem e upload via presigned URL.
+
+Variaveis esperadas na API para upload:
+
+- `AWS_REGION`
+- `AWS_S3_BUCKET`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+
+### Dia 13 - Perfil publico
+
+- API: `GET /users/:id` e `GET /users/:id/runs`.
+- Mobile: `PublicProfileScreen` para buscar e visualizar perfil/corridas publicas por `userId`.
+
+### Dia 14 - Modo offline e sync
+
+- Mobile: corridas que falham no `POST /runs` sao enfileiradas localmente (`AsyncStorage`).
+- Mobile: sincronizacao automatica da fila pendente quando a conexao volta (via NetInfo).
+
 ### Variaveis no mobile para salvar corrida
 
 Defina no ambiente do Expo:

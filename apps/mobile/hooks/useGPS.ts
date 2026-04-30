@@ -2,7 +2,7 @@ import * as Location from "expo-location";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { haversineMeters, type LatLng } from "../utils/haversine";
 
-export type GpsPoint = LatLng & { timestamp: number };
+export type GpsPoint = LatLng & { timestamp: number; altitude?: number | null };
 
 export function useGPS() {
   const [permission, setPermission] = useState<Location.PermissionStatus | null>(null);
@@ -41,7 +41,12 @@ export function useGPS() {
           typeof location.timestamp === "number" && !Number.isNaN(location.timestamp)
             ? location.timestamp
             : Date.now();
-        const current: GpsPoint = { lat: latitude, lng: longitude, timestamp: ts };
+        const current: GpsPoint = {
+          lat: latitude,
+          lng: longitude,
+          timestamp: ts,
+          altitude: typeof location.coords.altitude === "number" ? location.coords.altitude : null,
+        };
         setLastPoint(current);
         setPoints((prev) => [...prev, current]);
         if (previousRef.current) {

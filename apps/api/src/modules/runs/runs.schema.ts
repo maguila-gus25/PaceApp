@@ -4,6 +4,7 @@ export const runPointSchema = z.object({
   lat: z.number(),
   lng: z.number(),
   timestamp: z.number().int().nonnegative(),
+  altitude: z.number().nullable().optional(),
 });
 
 export const createRunSchema = z.object({

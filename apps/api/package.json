@@ -15,10 +15,12 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@prisma/client": "^6.15.0",
+    "@aws-sdk/client-s3": "^3.1039.0",
+    "@aws-sdk/s3-request-presigner": "^3.1039.0",
     "@fastify/cors": "latest",
     "@fastify/swagger": "latest",
     "@fastify/swagger-ui": "latest",
+    "@prisma/client": "^6.15.0",
     "bcryptjs": "^3.0.2",
     "dotenv": "^16.4.7",
     "fastify": "latest",

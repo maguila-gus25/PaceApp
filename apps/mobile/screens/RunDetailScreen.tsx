@@ -1,5 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
-import type { SavedRun } from "../utils/api";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import MapView, { Polyline } from "react-native-maps";
+import { Bar, CartesianChart } from "victory-native";
+import { useAuthSession } from "../providers/AuthSessionProvider";
+import { getLatestRun, type RunDetail } from "../utils/api";
 import { formatElapsed, formatPaceMinKm } from "../utils/pace";
 
 function formatDistance(meters: number): string {
@@ -9,18 +13,50 @@ function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(2)} km`;
 }
 
-export function RunDetailScreen({ run }: { run: SavedRun | null }) {
+export function RunDetailScreen() {
+  const auth = useAuthSession();
+  const [run, setRun] = useState<RunDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void (async () => {
+      try {
+        const token = await auth.getValidAccessToken();
+        const latest = await getLatestRun(token);
+        if (mounted) setRun(latest);
+      } catch (e) {
+        if (mounted) setError(e instanceof Error ? e.message : "Falha ao carregar corrida.");
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [auth]);
+
   if (!run) {
     return (
       <View style={styles.root}>
         <Text style={styles.title}>Última corrida</Text>
-        <Text style={styles.empty}>Nenhuma corrida salva ainda.</Text>
+        <Text style={styles.empty}>
+          {error ?? "Nenhuma corrida salva ainda."}
+        </Text>
       </View>
     );
   }
 
+  const coordinates = run.routePolyline.map((point) => ({
+    latitude: point.lat,
+    longitude: point.lng,
+  }));
+  const first = coordinates[0];
+  const splitsData = run.splits.map((split) => ({
+    x: split.kmNumber,
+    y: split.paceSecPerKm,
+  }));
+
   return (
-    <View style={styles.root}>
+    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Última corrida</Text>
       <View style={styles.card}>
         <Text style={styles.label}>ID</Text>
@@ -43,7 +79,7 @@ export function RunDetailScreen({ run }: { run: SavedRun | null }) {
         </View>
         <View style={styles.cardHalf}>
           <Text style={styles.label}>Pontos da rota</Text>
-          <Text style={styles.metric}>{run.pointsCount}</Text>
+          <Text style={styles.metric}>{run.routePolyline.length}</Text>
         </View>
       </View>
       <View style={styles.card}>
@@ -54,15 +90,63 @@ export function RunDetailScreen({ run }: { run: SavedRun | null }) {
         <Text style={styles.label}>Fim</Text>
         <Text style={styles.value}>{new Date(run.finishedAt).toLocaleString()}</Text>
       </View>
-    </View>
+      <View style={styles.card}>
+        <Text style={styles.label}>Elevação acumulada</Text>
+        <Text style={styles.metric}>{run.elevationGainM.toFixed(1)} m</Text>
+      </View>
+      {first ? (
+        <View style={styles.card}>
+          <Text style={styles.label}>Mapa da rota</Text>
+          <MapView
+            style={styles.map}
+            initialRegion={{
+              latitude: first.latitude,
+              longitude: first.longitude,
+              latitudeDelta: 0.02,
+              longitudeDelta: 0.02,
+            }}
+          >
+            <Polyline coordinates={coordinates} strokeColor="#10b981" strokeWidth={4} />
+          </MapView>
+        </View>
+      ) : null}
+      <View style={styles.card}>
+        <Text style={styles.label}>Gráfico de pace por km</Text>
+        {splitsData.length === 0 ? (
+          <Text style={styles.value}>Sem splits completos de 1 km.</Text>
+        ) : (
+          <View style={styles.chartWrap}>
+            <CartesianChart data={splitsData} xKey="x" yKeys={["y"]}>
+              {({ points, chartBounds }) => (
+                <Bar points={points.y} chartBounds={chartBounds} color="#10b981" />
+              )}
+            </CartesianChart>
+          </View>
+        )}
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.label}>Splits</Text>
+        {run.splits.length === 0 ? <Text style={styles.value}>Nenhum split disponível.</Text> : null}
+        {run.splits.map((split) => (
+          <View key={split.id ?? `km-${split.kmNumber}`} style={styles.splitRow}>
+            <Text style={styles.value}>KM {split.kmNumber}</Text>
+            <Text style={styles.metricSmall}>{formatPaceMinKm(split.paceSecPerKm)}</Text>
+            <Text style={styles.value}>{formatElapsed(split.durationSec)}</Text>
+          </View>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  content: {
     padding: 20,
     gap: 12,
+    paddingBottom: 40,
   },
   title: {
     color: "#f9fafb",
@@ -103,5 +187,25 @@ const styles = StyleSheet.create({
     color: "#34d399",
     fontSize: 22,
     fontWeight: "700",
+  },
+  map: {
+    width: "100%",
+    height: 220,
+    borderRadius: 10,
+  },
+  splitRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: "#374151",
+    paddingTop: 8,
+  },
+  metricSmall: {
+    color: "#34d399",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  chartWrap: {
+    height: 220,
   },
 });

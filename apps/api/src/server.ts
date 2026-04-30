@@ -7,6 +7,7 @@ import { ZodError } from "zod";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { AuthError } from "./modules/auth/auth.errors.js";
 import { runRoutes } from "./modules/runs/runs.routes.js";
+import { userRoutes } from "./modules/users/users.routes.js";
 
 export function createServer() {
   const app = Fastify({
@@ -47,6 +48,7 @@ export function createServer() {
 
   app.register(authRoutes);
   app.register(runRoutes);
+  app.register(userRoutes);
 
   app.get("/health", async () => {
     return { status: "ok" };

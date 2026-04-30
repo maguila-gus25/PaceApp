@@ -4,7 +4,7 @@ import MapView, { Marker, Polyline } from "react-native-maps";
 import { useGpsTracking } from "../providers/ActiveRunSessionProvider";
 import { useAuthSession } from "../providers/AuthSessionProvider";
 import { useActiveRunStore } from "../stores/activeRunStore";
-import { saveRun, type SavedRun } from "../utils/api";
+import { enqueuePendingRun, saveRun } from "../utils/api";
 import { formatElapsed, formatPaceMinKm, paceSecPerKm } from "../utils/pace";
 
 function formatDistance(meters: number): string {
@@ -14,11 +14,7 @@ function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(2)} km`;
 }
 
-type ActiveRunScreenProps = {
-  onRunSaved: (run: SavedRun) => void;
-};
-
-export function ActiveRunScreen({ onRunSaved }: ActiveRunScreenProps) {
+export function ActiveRunScreen() {
   const gps = useGpsTracking();
   const auth = useAuthSession();
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -72,6 +68,7 @@ export function ActiveRunScreen({ onRunSaved }: ActiveRunScreenProps) {
 
     gps.stopTracking();
     stop();
+    let canResetTrack = true;
 
     if (statusBeforeStop !== "idle" && canFinish) {
       try {
@@ -84,14 +81,34 @@ export function ActiveRunScreen({ onRunSaved }: ActiveRunScreenProps) {
           routePolyline: routeBeforeStop,
           accessToken: await auth.getValidAccessToken(),
         });
-        onRunSaved(saved);
+        if (!saved.id) throw new Error("Resposta inválida ao salvar corrida.");
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Falha ao salvar corrida.";
-        setSaveError(msg);
+        try {
+          await enqueuePendingRun({
+            startedAt,
+            finishedAt,
+            durationSeconds: elapsedBeforeStop,
+            distanceMeters: distanceBeforeStop,
+            routePolyline: routeBeforeStop,
+            accessToken: "",
+          });
+          const msg = e instanceof Error ? e.message : "Falha ao salvar corrida.";
+          setSaveError(`${msg} Corrida salva offline e será sincronizada ao reconectar.`);
+        } catch (queueError) {
+          canResetTrack = false;
+          const originalError = e instanceof Error ? e.message : "Falha ao salvar corrida.";
+          const queueErrorMessage =
+            queueError instanceof Error ? queueError.message : "Falha ao enfileirar corrida offline.";
+          setSaveError(
+            `${originalError} Também falhou o fallback offline (${queueErrorMessage}). Os dados foram mantidos para tentar novamente.`
+          );
+        }
       }
     }
 
-    gps.resetTrack();
+    if (canResetTrack) {
+      gps.resetTrack();
+    }
   };
 
   const statusLabel =
