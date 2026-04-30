@@ -81,3 +81,10 @@ curl -s -X POST http://localhost:3333/auth/refresh \
 ```
 
 Documentacao OpenAPI: `http://localhost:3333/docs`
+
+## GPS e distancia (Dia 4)
+
+- `apps/mobile/hooks/useGPS.ts`: `expo-location` com `watchPositionAsync`, acumula distância com Haversine.
+- `apps/mobile/utils/haversine.ts`: fórmula de Haversine e soma ao longo de uma polilinha.
+
+No app, use **Iniciar rastreamento** (permissão de localização) e mova-se ao ar livre para ver a distância subir.

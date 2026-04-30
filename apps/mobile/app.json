@@ -8,6 +8,26 @@
     "userInterfaceStyle": "automatic",
     "assetBundlePatterns": [
       "**/*"
+    ],
+    "ios": {
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "O PaceApp usa sua localização para medir distância e ritmo durante a corrida.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "O PaceApp usa sua localização para registrar a rota enquanto você corre."
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permitir que o PaceApp use sua localização durante a corrida."
+        }
+      ]
     ]
   }
 }

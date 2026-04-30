@@ -4,6 +4,8 @@
     "strict": true
   },
   "include": [
-    "App.tsx"
+    "App.tsx",
+    "hooks/**/*.ts",
+    "utils/**/*.ts"
   ]
 }
