@@ -1,5 +1,5 @@
 import type { GpsPoint } from "../hooks/useGPS";
-import { resolveApiBaseUrl } from "./apiBase";
+import { mergeApiHeaders, resolveApiBaseUrl } from "./apiBase";
 
 const OFFLINE_QUEUE_KEY = "paceapp.offline.runs";
 
@@ -112,10 +112,10 @@ export async function saveRun(input: SaveRunInput): Promise<SavedRun> {
 
   const res = await fetch(buildApiUrl("/runs"), {
     method: "POST",
-    headers: {
+    headers: mergeApiHeaders({
       "Content-Type": "application/json",
       Authorization: `Bearer ${input.accessToken}`,
-    },
+    }),
     body: JSON.stringify({
       startedAt: input.startedAt.toISOString(),
       finishedAt: input.finishedAt.toISOString(),
@@ -134,7 +134,7 @@ export async function saveRun(input: SaveRunInput): Promise<SavedRun> {
 
 export async function getLatestRun(accessToken: string): Promise<RunDetail | null> {
   const res = await fetch(buildApiUrl("/runs/latest"), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (res.status === 404) return null;
   if (!res.ok) throw await parseError(res);
@@ -143,7 +143,7 @@ export async function getLatestRun(accessToken: string): Promise<RunDetail | nul
 
 export async function getMyRuns(accessToken: string, limit = 20): Promise<RunDetail[]> {
   const res = await fetch(buildApiUrl(`/runs?limit=${limit}`), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as RunDetail[];
@@ -151,20 +151,20 @@ export async function getMyRuns(accessToken: string, limit = 20): Promise<RunDet
 
 export async function getDashboard(accessToken: string): Promise<DashboardData> {
   const res = await fetch(buildApiUrl("/users/me/dashboard"), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as DashboardData;
 }
 
 export async function getPublicUser(userId: string): Promise<PublicUser> {
-  const res = await fetch(buildApiUrl(`/users/${userId}`));
+  const res = await fetch(buildApiUrl(`/users/${userId}`), { headers: mergeApiHeaders() });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as PublicUser;
 }
 
 export async function getPublicRuns(userId: string): Promise<PublicRun[]> {
-  const res = await fetch(buildApiUrl(`/users/${userId}/runs`));
+  const res = await fetch(buildApiUrl(`/users/${userId}/runs`), { headers: mergeApiHeaders() });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as PublicRun[];
 }
@@ -176,10 +176,10 @@ export async function createAvatarUploadUrl(
 ): Promise<{ key: string; uploadUrl: string; publicUrl: string }> {
   const res = await fetch(buildApiUrl("/users/me/avatar-upload-url"), {
     method: "POST",
-    headers: {
+    headers: mergeApiHeaders({
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
-    },
+    }),
     body: JSON.stringify({ extension, contentType }),
   });
   if (!res.ok) throw await parseError(res);
@@ -202,10 +202,10 @@ export async function updateMyProfile(
 ): Promise<PublicUser> {
   const res = await fetch(buildApiUrl("/users/me"), {
     method: "PATCH",
-    headers: {
+    headers: mergeApiHeaders({
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
-    },
+    }),
     body: JSON.stringify(input),
   });
   if (!res.ok) throw await parseError(res);
@@ -250,7 +250,7 @@ export async function syncPendingRuns(getAccessToken: () => Promise<string>): Pr
 
 export async function searchUsers(accessToken: string, query: string): Promise<SocialUser[]> {
   const res = await fetch(buildApiUrl(`/social/search?q=${encodeURIComponent(query)}`), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as SocialUser[];
@@ -259,7 +259,7 @@ export async function searchUsers(accessToken: string, query: string): Promise<S
 export async function followUser(accessToken: string, userId: string): Promise<void> {
   const res = await fetch(buildApiUrl(`/social/follow/${userId}`), {
     method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
 }
@@ -267,7 +267,7 @@ export async function followUser(accessToken: string, userId: string): Promise<v
 export async function unfollowUser(accessToken: string, userId: string): Promise<void> {
   const res = await fetch(buildApiUrl(`/social/follow/${userId}`), {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
 }
@@ -278,7 +278,7 @@ export async function getFeed(
 ): Promise<{ items: FeedItem[]; nextCursor: string | null }> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
   const res = await fetch(buildApiUrl(`/social/feed${query}`), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as { items: FeedItem[]; nextCursor: string | null };
@@ -287,7 +287,7 @@ export async function getFeed(
 export async function requestRunAnalysis(accessToken: string, runId: string): Promise<void> {
   const res = await fetch(buildApiUrl(`/ai/analyze/${runId}`), {
     method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
 }
@@ -297,7 +297,7 @@ export async function getRunAnalysis(
   runId: string
 ): Promise<{ status: string; summary: string | null }> {
   const res = await fetch(buildApiUrl(`/ai/analysis/${runId}`), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as { status: string; summary: string | null };
@@ -306,10 +306,10 @@ export async function getRunAnalysis(
 export async function registerPushToken(accessToken: string, expoPushToken: string): Promise<void> {
   const res = await fetch(buildApiUrl("/notifications/register-device"), {
     method: "POST",
-    headers: {
+    headers: mergeApiHeaders({
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
-    },
+    }),
     body: JSON.stringify({ expoPushToken }),
   });
   if (!res.ok) throw await parseError(res);
@@ -318,7 +318,7 @@ export async function registerPushToken(accessToken: string, expoPushToken: stri
 export async function createBillingCheckout(accessToken: string): Promise<SubscriptionData> {
   const res = await fetch(buildApiUrl("/billing/checkout"), {
     method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as SubscriptionData;
@@ -326,7 +326,7 @@ export async function createBillingCheckout(accessToken: string): Promise<Subscr
 
 export async function getMySubscription(accessToken: string): Promise<SubscriptionData> {
   const res = await fetch(buildApiUrl("/billing/me-subscription"), {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: mergeApiHeaders({ Authorization: `Bearer ${accessToken}` }),
   });
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as SubscriptionData;

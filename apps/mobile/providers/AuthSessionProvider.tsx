@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { resolveApiBaseUrl } from "../utils/apiBase";
+import { mergeApiHeaders, resolveApiBaseUrl } from "../utils/apiBase";
 
 type SessionData = {
   accessToken: string;
@@ -87,7 +87,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
       const res = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/auth/login`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: mergeApiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
@@ -107,7 +107,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
       const res = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/auth/register`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: mergeApiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ name, email, password }),
       });
       if (!res.ok) {
@@ -131,7 +131,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
     const res = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: mergeApiHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ refreshToken }),
     });
     if (!res.ok) {
@@ -153,7 +153,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     const baseUrl = resolveApiBaseUrl();
     if (!baseUrl) throw new Error("Não foi possível resolver URL da API.");
     const me = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/auth/me`, {
-      headers: { Authorization: `Bearer ${currentSession.accessToken}` },
+      headers: mergeApiHeaders({ Authorization: `Bearer ${currentSession.accessToken}` }),
     });
     if (me.ok) return currentSession.accessToken;
     if (me.status === 401) {

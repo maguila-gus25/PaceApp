@@ -18,6 +18,24 @@ export function createServer() {
     logger: true,
   });
 
+  // Stripe webhook signature verification requires the raw JSON string (not a parsed object).
+  app.addContentTypeParser("application/json", { parseAs: "buffer" }, (req, body, done) => {
+    try {
+      const url = (req.url ?? "").split("?")[0] ?? "";
+      if (req.method === "POST" && url === "/billing/webhook") {
+        done(null, body.length === 0 ? "" : body.toString("utf8"));
+        return;
+      }
+      if (body.length === 0) {
+        done(null, {});
+        return;
+      }
+      done(null, JSON.parse(body.toString("utf8")));
+    } catch (err) {
+      done(err as Error, undefined);
+    }
+  });
+
   app.setErrorHandler((error, _req, reply) => {
     if (error instanceof ZodError) {
       return reply.status(400).send({

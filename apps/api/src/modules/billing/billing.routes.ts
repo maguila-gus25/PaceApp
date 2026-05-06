@@ -10,6 +10,20 @@ function getStripe() {
 }
 
 export const billingRoutes: FastifyPluginAsync = async (app) => {
+  app.get("/billing/success", async (_req, reply) => {
+    const html =
+      "<!doctype html><meta charset=\"utf-8\"><title>PaceApp</title><body style=\"font-family:system-ui;padding:24px\">" +
+      "<h1>Pagamento concluído</h1><p>Você pode fechar esta página e voltar ao app no Expo Go.</p></body></html>";
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
+  app.get("/billing/cancel", async (_req, reply) => {
+    const html =
+      "<!doctype html><meta charset=\"utf-8\"><title>PaceApp</title><body style=\"font-family:system-ui;padding:24px\">" +
+      "<h1>Pagamento cancelado</h1><p>Você pode voltar ao app e tentar de novo quando quiser.</p></body></html>";
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
   app.post("/billing/checkout", { preHandler: authMiddleware }, async (req, reply) => {
     const stripe = getStripe();
     const user = await prisma.user.findUnique({
@@ -25,10 +39,19 @@ export const billingRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
+    const priceId = process.env.STRIPE_PRICE_ID.trim();
+    if (!priceId.startsWith("price_")) {
+      return reply.send({
+        checkoutUrl: null,
+        warning:
+          "STRIPE_PRICE_ID inválido: use um Price ID do Stripe (começa com price_), não um Product ID (prod_). No Dashboard: Products → seu produto → copie o Price ID.",
+      });
+    }
+
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer_email: user.email,
-      line_items: [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1 }],
       success_url: process.env.STRIPE_SUCCESS_URL,
       cancel_url: process.env.STRIPE_CANCEL_URL,
       metadata: { userId: user.id },
