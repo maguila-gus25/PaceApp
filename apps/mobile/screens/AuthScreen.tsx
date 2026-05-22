@@ -1,6 +1,19 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { GlassButton } from "../components/GlassButton";
+import { GlassCard } from "../components/GlassCard";
 import { useAuthSession } from "../providers/AuthSessionProvider";
+import { colors, radius, spacing } from "../theme";
 
 export function AuthScreen() {
   const { isAuthenticated, login, register, logout } = useAuthSession();
@@ -11,25 +24,14 @@ export function AuthScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleLogin = async () => {
+  const handleSubmit = async () => {
     setLoading(true);
     setError(null);
     try {
-      await login(email.trim(), password);
+      if (mode === "login") await login(email.trim(), password);
+      else await register(name.trim(), email.trim(), password);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha no login");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRegister = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      await register(name.trim(), email.trim(), password);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha no cadastro");
+      setError(e instanceof Error ? e.message : "Falha na autenticação");
     } finally {
       setLoading(false);
     }
@@ -37,132 +39,164 @@ export function AuthScreen() {
 
   const handleLogout = async () => {
     setLoading(true);
-    setError(null);
-    try {
-      await logout();
-    } finally {
-      setLoading(false);
-    }
+    try { await logout(); } finally { setLoading(false); }
   };
 
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>Conta</Text>
-      <Text style={styles.status}>Status: {isAuthenticated ? "logado" : "deslogado"}</Text>
+    <LinearGradient colors={["#0a0a0a", "#000000", "#0a0f0a"]} style={styles.root}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.kav}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.hero}>
+            <View style={styles.logoWrap}>
+              <Text style={styles.logoIcon}>⚡</Text>
+            </View>
+            <Text style={styles.appName}>PaceApp</Text>
+            <Text style={styles.tagline}>Corra. Evolua. Supere.</Text>
+          </View>
 
-      {!isAuthenticated ? (
-        <View style={styles.modeRow}>
-          <Pressable
-            style={[styles.modeBtn, mode === "login" && styles.modeBtnActive]}
-            onPress={() => setMode("login")}
-          >
-            <Text style={[styles.modeText, mode === "login" && styles.modeTextActive]}>Entrar</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.modeBtn, mode === "register" && styles.modeBtnActive]}
-            onPress={() => setMode("register")}
-          >
-            <Text style={[styles.modeText, mode === "register" && styles.modeTextActive]}>
-              Criar conta
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
+          {isAuthenticated ? (
+            <GlassCard style={styles.card}>
+              <Text style={styles.cardTitle}>Você está logado</Text>
+              <Text style={styles.cardSub}>Pronto para correr?</Text>
+              <GlassButton
+                label="Sair da conta"
+                onPress={() => void handleLogout()}
+                variant="ghost"
+                loading={loading}
+                style={styles.btn}
+              />
+            </GlassCard>
+          ) : (
+            <GlassCard style={styles.card}>
+              <View style={styles.modeRow}>
+                <Pressable
+                  style={[styles.modeBtn, mode === "login" && styles.modeBtnActive]}
+                  onPress={() => { setMode("login"); setError(null); }}
+                >
+                  <Text style={[styles.modeBtnText, mode === "login" && styles.modeBtnTextActive]}>
+                    Entrar
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.modeBtn, mode === "register" && styles.modeBtnActive]}
+                  onPress={() => { setMode("register"); setError(null); }}
+                >
+                  <Text style={[styles.modeBtnText, mode === "register" && styles.modeBtnTextActive]}>
+                    Criar conta
+                  </Text>
+                </Pressable>
+              </View>
 
-      {!isAuthenticated && mode === "register" ? (
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="nome"
-          placeholderTextColor="#6b7280"
-          style={styles.input}
-        />
-      ) : null}
-      {!isAuthenticated ? (
-        <>
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            placeholder="email"
-            placeholderTextColor="#6b7280"
-            style={styles.input}
-          />
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            placeholder="senha"
-            placeholderTextColor="#6b7280"
-            style={styles.input}
-          />
-        </>
-      ) : null}
+              <View style={styles.fields}>
+                {mode === "register" && (
+                  <TextInput
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Nome"
+                    placeholderTextColor={colors.textTertiary}
+                    style={styles.input}
+                  />
+                )}
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  placeholder="E-mail"
+                  placeholderTextColor={colors.textTertiary}
+                  style={styles.input}
+                />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  placeholder="Senha"
+                  placeholderTextColor={colors.textTertiary}
+                  style={styles.input}
+                />
+              </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {!isAuthenticated ? (
-        <Pressable
-          style={styles.btn}
-          onPress={() => void (mode === "login" ? handleLogin() : handleRegister())}
-          disabled={loading}
-        >
-          <Text style={styles.btnText}>
-            {loading ? "Processando..." : mode === "login" ? "Entrar" : "Criar conta"}
-          </Text>
-        </Pressable>
-      ) : (
-        <Pressable style={[styles.btn, styles.btnLogout]} onPress={() => void handleLogout()} disabled={loading}>
-          <Text style={styles.btnText}>{loading ? "Saindo..." : "Sair"}</Text>
-        </Pressable>
-      )}
-    </View>
+              <GlassButton
+                label={mode === "login" ? "Entrar" : "Criar conta"}
+                onPress={() => void handleSubmit()}
+                loading={loading}
+                style={styles.btn}
+              />
+            </GlassCard>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 20, gap: 12 },
-  title: { color: "#f9fafb", fontSize: 26, fontWeight: "700" },
-  status: { color: "#9ca3af", fontSize: 14 },
-  input: {
-    backgroundColor: "#1f2937",
-    color: "#e5e7eb",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+  root: { flex: 1 },
+  kav: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: spacing.lg,
+    gap: spacing.lg,
   },
-  error: { color: "#fca5a5", fontSize: 13 },
+  hero: {
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.xl,
+  },
+  logoWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.xl,
+    backgroundColor: colors.accentDim,
+    borderWidth: 0.5,
+    borderColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoIcon: { fontSize: 36 },
+  appName: {
+    color: colors.textPrimary,
+    fontSize: 34,
+    fontWeight: "700",
+    letterSpacing: -0.5,
+  },
+  tagline: { color: colors.textSecondary, fontSize: 15 },
+  card: { gap: spacing.md },
+  cardTitle: { color: colors.textPrimary, fontSize: 20, fontWeight: "600" },
+  cardSub: { color: colors.textSecondary, fontSize: 15 },
   modeRow: {
     flexDirection: "row",
-    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: radius.full,
+    padding: 3,
   },
   modeBtn: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: "#374151",
-    borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: 8,
     alignItems: "center",
+    borderRadius: radius.full,
   },
   modeBtnActive: {
-    backgroundColor: "#065f46",
-    borderColor: "#10b981",
+    backgroundColor: colors.surface,
+    borderWidth: 0.5,
+    borderColor: colors.border,
   },
-  modeText: {
-    color: "#9ca3af",
-    fontWeight: "600",
-  },
-  modeTextActive: {
-    color: "#ecfdf5",
-  },
-  btn: {
-    marginTop: 6,
-    backgroundColor: "#10b981",
-    borderRadius: 10,
+  modeBtnText: { color: colors.textTertiary, fontSize: 14, fontWeight: "600" },
+  modeBtnTextActive: { color: colors.textPrimary },
+  fields: { gap: spacing.sm },
+  input: {
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 16,
     paddingVertical: 14,
-    alignItems: "center",
+    color: colors.textPrimary,
+    fontSize: 16,
   },
-  btnLogout: { backgroundColor: "#ef4444" },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  error: { color: colors.danger, fontSize: 13, textAlign: "center" },
+  btn: { marginTop: spacing.xs },
 });

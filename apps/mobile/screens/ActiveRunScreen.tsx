@@ -1,16 +1,18 @@
+import { BlurView } from "expo-blur";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
+import { GlassButton } from "../components/GlassButton";
+import { GlassCard } from "../components/GlassCard";
 import { useGpsTracking } from "../providers/ActiveRunSessionProvider";
 import { useAuthSession } from "../providers/AuthSessionProvider";
 import { useActiveRunStore } from "../stores/activeRunStore";
+import { colors, radius, spacing } from "../theme";
 import { enqueuePendingRun, saveRun } from "../utils/api";
 import { formatElapsed, formatPaceMinKm, paceSecPerKm } from "../utils/pace";
 
 function formatDistance(meters: number): string {
-  if (meters < 1000) {
-    return `${meters.toFixed(0)} m`;
-  }
+  if (meters < 1000) return `${meters.toFixed(0)} m`;
   return `${(meters / 1000).toFixed(2)} km`;
 }
 
@@ -18,10 +20,8 @@ export function ActiveRunScreen() {
   const gps = useGpsTracking();
   const auth = useAuthSession();
   const [saveError, setSaveError] = useState<string | null>(null);
-  const mapCoordinates = gps.points.map((point) => ({
-    latitude: point.lat,
-    longitude: point.lng,
-  }));
+
+  const mapCoordinates = gps.points.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const lastMapPoint = mapCoordinates[mapCoordinates.length - 1];
 
   const status = useActiveRunStore((s) => s.status);
@@ -48,37 +48,30 @@ export function ActiveRunScreen() {
     void gps.startTracking();
   };
 
-  const handlePause = () => {
-    pause();
-    gps.pauseTracking();
-  };
-
-  const handleResume = () => {
-    resume();
-    void gps.resumeTracking();
-  };
+  const handlePause = () => { pause(); gps.pauseTracking(); };
+  const handleResume = () => { resume(); void gps.resumeTracking(); };
 
   const handleStop = async () => {
-    const statusBeforeStop = status;
-    const routeBeforeStop = [...gps.points];
-    const elapsedBeforeStop = elapsedSeconds;
-    const distanceBeforeStop = distanceMeters;
+    const statusSnap = status;
+    const routeSnap = [...gps.points];
+    const elapsedSnap = elapsedSeconds;
+    const distanceSnap = distanceMeters;
     const finishedAt = new Date();
-    const startedAt = new Date(finishedAt.getTime() - elapsedBeforeStop * 1000);
+    const startedAt = new Date(finishedAt.getTime() - elapsedSnap * 1000);
 
     gps.stopTracking();
     stop();
-    let canResetTrack = true;
+    let canReset = true;
 
-    if (statusBeforeStop !== "idle" && canFinish) {
+    if (statusSnap !== "idle" && canFinish) {
       try {
         setSaveError(null);
         const saved = await saveRun({
           startedAt,
           finishedAt,
-          durationSeconds: elapsedBeforeStop,
-          distanceMeters: distanceBeforeStop,
-          routePolyline: routeBeforeStop,
+          durationSeconds: elapsedSnap,
+          distanceMeters: distanceSnap,
+          routePolyline: routeSnap,
           accessToken: await auth.getValidAccessToken(),
         });
         if (!saved.id) throw new Error("Resposta inválida ao salvar corrida.");
@@ -87,243 +80,226 @@ export function ActiveRunScreen() {
           await enqueuePendingRun({
             startedAt,
             finishedAt,
-            durationSeconds: elapsedBeforeStop,
-            distanceMeters: distanceBeforeStop,
-            routePolyline: routeBeforeStop,
+            durationSeconds: elapsedSnap,
+            distanceMeters: distanceSnap,
+            routePolyline: routeSnap,
             accessToken: "",
           });
-          const msg = e instanceof Error ? e.message : "Falha ao salvar corrida.";
-          setSaveError(`${msg} Corrida salva offline e será sincronizada ao reconectar.`);
-        } catch (queueError) {
-          canResetTrack = false;
-          const originalError = e instanceof Error ? e.message : "Falha ao salvar corrida.";
-          const queueErrorMessage =
-            queueError instanceof Error ? queueError.message : "Falha ao enfileirar corrida offline.";
-          setSaveError(
-            `${originalError} Também falhou o fallback offline (${queueErrorMessage}). Os dados foram mantidos para tentar novamente.`
-          );
+          setSaveError(`Corrida salva offline — será sincronizada ao reconectar.`);
+        } catch {
+          canReset = false;
+          setSaveError("Falha ao salvar. Dados mantidos para nova tentativa.");
         }
       }
     }
 
-    if (canResetTrack) {
-      gps.resetTrack();
-    }
+    if (canReset) gps.resetTrack();
   };
 
-  const statusLabel =
-    status === "idle" ? "Parado" : status === "running" ? "Em andamento" : "Pausado";
+  const isIdle = status === "idle";
+  const isRunning = status === "running";
+  const isPaused = status === "paused";
+
+  const statusLabel = isIdle ? "Parado" : isRunning ? "Em andamento" : "Pausado";
+  const statusColor = isRunning ? colors.accent : isPaused ? colors.warning : colors.textTertiary;
 
   return (
     <View style={styles.root}>
-      <Text style={styles.badge}>{statusLabel}</Text>
+      {/* Map fills the screen */}
+      <MapView
+        style={StyleSheet.absoluteFill}
+        initialRegion={{
+          latitude: lastMapPoint?.latitude ?? -23.55052,
+          longitude: lastMapPoint?.longitude ?? -46.633308,
+          latitudeDelta: 0.008,
+          longitudeDelta: 0.008,
+        }}
+        region={
+          lastMapPoint
+            ? {
+                latitude: lastMapPoint.latitude,
+                longitude: lastMapPoint.longitude,
+                latitudeDelta: 0.008,
+                longitudeDelta: 0.008,
+              }
+            : undefined
+        }
+        mapType="mutedStandard"
+      >
+        {mapCoordinates.length > 1 && (
+          <Polyline coordinates={mapCoordinates} strokeColor={colors.accent} strokeWidth={4} />
+        )}
+        {lastMapPoint && <Marker coordinate={lastMapPoint} />}
+      </MapView>
 
-      <View style={styles.hero}>
-        <Text style={styles.timer}>{formatElapsed(elapsedSeconds)}</Text>
-        <Text style={styles.timerLabel}>tempo</Text>
-      </View>
-
-      <View style={styles.row}>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>Distância</Text>
-          <Text style={styles.metricValue}>{formatDistance(distanceMeters)}</Text>
+      {/* Status badge */}
+      <View style={styles.badgeRow}>
+        <View style={styles.badge}>
+          <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+          <Text style={[styles.badgeText, { color: statusColor }]}>{statusLabel}</Text>
         </View>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>Pace médio</Text>
-          <Text style={styles.metricValue}>{formatPaceMinKm(pace)}</Text>
+      </View>
+
+      {/* Bottom glass panel */}
+      <View style={styles.panel}>
+        <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={styles.panelOverlay} />
+
+        {/* Timer */}
+        <View style={styles.timerRow}>
+          <Text style={styles.timer}>{formatElapsed(elapsedSeconds)}</Text>
+          <Text style={styles.timerLabel}>tempo</Text>
         </View>
-      </View>
 
-      <View style={styles.mapCard}>
-        <Text style={styles.metricLabel}>Rota ao vivo</Text>
-        <MapView
-          style={styles.map}
-          initialRegion={{
-            latitude: lastMapPoint?.latitude ?? -23.55052,
-            longitude: lastMapPoint?.longitude ?? -46.633308,
-            latitudeDelta: 0.008,
-            longitudeDelta: 0.008,
-          }}
-          region={
-            lastMapPoint
-              ? {
-                  latitude: lastMapPoint.latitude,
-                  longitude: lastMapPoint.longitude,
-                  latitudeDelta: 0.008,
-                  longitudeDelta: 0.008,
-                }
-              : undefined
-          }
-        >
-          {mapCoordinates.length > 1 ? (
-            <Polyline coordinates={mapCoordinates} strokeColor="#10b981" strokeWidth={4} />
-          ) : null}
-          {lastMapPoint ? <Marker coordinate={lastMapPoint} title="Posição atual" /> : null}
-        </MapView>
-      </View>
-
-      {gps.error ? <Text style={styles.error}>{gps.error}</Text> : null}
-      {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
-
-      <View style={styles.actions}>
-        {status === "idle" ? (
-          <Pressable style={[styles.btn, styles.btnGo]} onPress={handleStart}>
-            <Text style={styles.btnText}>Iniciar corrida</Text>
-          </Pressable>
-        ) : null}
-
-        {status === "running" ? (
-          <View style={styles.runningActions}>
-            <Pressable style={[styles.btn, styles.btnWarn]} onPress={handlePause}>
-              <Text style={styles.btnText}>Pausar</Text>
-            </Pressable>
-            <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => void handleStop()}>
-              <Text style={styles.btnGhostText}>Encerrar</Text>
-            </Pressable>
+        {/* Metrics */}
+        <View style={styles.metricsRow}>
+          <View style={styles.metric}>
+            <Text style={styles.metricValue}>{formatDistance(distanceMeters)}</Text>
+            <Text style={styles.metricLabel}>distância</Text>
           </View>
-        ) : null}
-
-        {status === "paused" ? (
-          <View style={styles.rowBtns}>
-            <Pressable style={[styles.btn, styles.btnGo, styles.btnHalf]} onPress={handleResume}>
-              <Text style={styles.btnText}>Retomar</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.btn, styles.btnStop, styles.btnHalf]}
-              onPress={() => void handleStop()}
-            >
-              <Text style={styles.btnText}>Encerrar</Text>
-            </Pressable>
+          <View style={styles.metricDivider} />
+          <View style={styles.metric}>
+            <Text style={styles.metricValue}>{formatPaceMinKm(pace)}</Text>
+            <Text style={styles.metricLabel}>pace / km</Text>
           </View>
-        ) : null}
-      </View>
+          <View style={styles.metricDivider} />
+          <View style={styles.metric}>
+            <Text style={styles.metricValue}>{gps.points.length}</Text>
+            <Text style={styles.metricLabel}>pontos GPS</Text>
+          </View>
+        </View>
 
-      <View style={styles.footWrap}>
-        <Text style={styles.foot}>
-          GPS: {gps.isTracking ? "ativo" : "inativo"} · pontos {gps.points.length}
-        </Text>
+        {/* Error */}
+        {(gps.error || saveError) ? (
+          <Text style={styles.error}>{gps.error ?? saveError}</Text>
+        ) : null}
+
+        {/* Actions */}
+        <View style={styles.actions}>
+          {isIdle && (
+            <GlassButton label="Iniciar corrida" onPress={handleStart} style={styles.actionBtn} />
+          )}
+          {isRunning && (
+            <View style={styles.actionRow}>
+              <GlassButton label="Pausar" onPress={handlePause} variant="warning" style={styles.actionHalf} />
+              <GlassButton label="Encerrar" onPress={() => void handleStop()} variant="ghost" style={styles.actionHalf} />
+            </View>
+          )}
+          {isPaused && (
+            <View style={styles.actionRow}>
+              <GlassButton label="Retomar" onPress={handleResume} style={styles.actionHalf} />
+              <GlassButton label="Encerrar" onPress={() => void handleStop()} variant="danger" style={styles.actionHalf} />
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    padding: 20,
-    gap: 16,
+  root: { flex: 1, backgroundColor: colors.bg },
+  badgeRow: {
+    position: "absolute",
+    top: 16,
+    left: 0,
+    right: 0,
+    alignItems: "center",
   },
   badge: {
-    alignSelf: "center",
-    color: "#9ca3af",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    borderWidth: 0.5,
+    borderColor: colors.border,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  badgeText: {
+    fontSize: 13,
+    fontWeight: "600",
+    letterSpacing: 0.3,
+  },
+  panel: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    overflow: "hidden",
+    borderTopWidth: 0.5,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.md,
+  },
+  panelOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  timerRow: {
+    alignItems: "center",
+    gap: 2,
+  },
+  timer: {
+    color: colors.textPrimary,
+    fontSize: 60,
+    fontWeight: "200",
+    fontVariant: ["tabular-nums"],
+    letterSpacing: -1,
+  },
+  timerLabel: {
+    color: colors.textTertiary,
     fontSize: 13,
     textTransform: "uppercase",
     letterSpacing: 1,
   },
-  hero: {
-    alignItems: "center",
-    paddingVertical: 24,
-  },
-  timer: {
-    color: "#f9fafb",
-    fontSize: 56,
-    fontVariant: ["tabular-nums"],
-    fontWeight: "200",
-  },
-  timerLabel: {
-    color: "#6b7280",
-    fontSize: 14,
-    marginTop: 4,
-  },
-  row: {
+  metricsRow: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
   },
-  metricBox: {
+  metric: {
     flex: 1,
-    backgroundColor: "#1f2937",
-    borderRadius: 12,
-    padding: 16,
-    gap: 6,
-  },
-  mapCard: {
-    backgroundColor: "#1f2937",
-    borderRadius: 12,
-    padding: 12,
-    gap: 8,
-  },
-  map: {
-    width: "100%",
-    height: 220,
-    borderRadius: 10,
-  },
-  metricLabel: {
-    color: "#9ca3af",
-    fontSize: 12,
-    textTransform: "uppercase",
+    alignItems: "center",
+    gap: 3,
   },
   metricValue: {
-    color: "#34d399",
-    fontSize: 22,
+    color: colors.accent,
+    fontSize: 20,
     fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  metricLabel: {
+    color: colors.textTertiary,
+    fontSize: 11,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  metricDivider: {
+    width: 0.5,
+    height: 32,
+    backgroundColor: colors.border,
   },
   error: {
-    color: "#fca5a5",
-    fontSize: 14,
-    textAlign: "center",
-  },
-  actions: {
-    marginTop: 12,
-    gap: 10,
-  },
-  runningActions: {
-    gap: 10,
-  },
-  rowBtns: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  btn: {
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  btnHalf: {
-    flex: 1,
-  },
-  btnGo: {
-    backgroundColor: "#10b981",
-  },
-  btnWarn: {
-    backgroundColor: "#f59e0b",
-  },
-  btnStop: {
-    backgroundColor: "#ef4444",
-  },
-  btnGhost: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "#4b5563",
-  },
-  btnGhostText: {
-    color: "#9ca3af",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  btnText: {
-    color: "#fff",
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  footWrap: {
-    flex: 1,
-    justifyContent: "flex-end",
-    paddingBottom: 8,
-  },
-  foot: {
-    color: "#4b5563",
+    color: colors.danger,
     fontSize: 12,
     textAlign: "center",
   },
+  actions: {},
+  actionBtn: {},
+  actionRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  actionHalf: { flex: 1 },
 });

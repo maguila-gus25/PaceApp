@@ -1,23 +1,38 @@
 import { StatusBar } from "expo-status-bar";
 import * as Device from "expo-device";
-import * as Notifications from "expo-notifications";
 import NetInfo from "@react-native-community/netinfo";
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { ActiveRunSessionProvider } from "./providers/ActiveRunSessionProvider";
 import { AuthSessionProvider, useAuthSession } from "./providers/AuthSessionProvider";
 import { ActiveRunScreen } from "./screens/ActiveRunScreen";
 import { AuthScreen } from "./screens/AuthScreen";
 import { DashboardScreen } from "./screens/DashboardScreen";
-import { HomeGPSDemo } from "./screens/HomeGPSDemo";
 import { ProfileScreen } from "./screens/ProfileScreen";
-import { PublicProfileScreen } from "./screens/PublicProfileScreen";
 import { RunDetailScreen } from "./screens/RunDetailScreen";
 import { SocialScreen } from "./screens/SocialScreen";
 import { UpgradeScreen } from "./screens/UpgradeScreen";
 import { registerPushToken, syncPendingRuns } from "./utils/api";
+import { colors, radius } from "./theme";
 
-type Tab = "run" | "detail" | "dashboard" | "profile" | "public" | "social" | "upgrade" | "demo";
+type Tab = "run" | "detail" | "dashboard" | "profile" | "social" | "upgrade";
+
+const TABS: { id: Tab; label: string; icon: string; iconActive: string }[] = [
+  { id: "run",       label: "Corrida",   icon: "flame-outline",       iconActive: "flame" },
+  { id: "detail",    label: "Última",    icon: "time-outline",         iconActive: "time" },
+  { id: "dashboard", label: "Stats",     icon: "stats-chart-outline",  iconActive: "stats-chart" },
+  { id: "social",    label: "Social",    icon: "people-outline",       iconActive: "people" },
+  { id: "profile",   label: "Perfil",    icon: "person-outline",       iconActive: "person" },
+  { id: "upgrade",   label: "Premium",   icon: "star-outline",         iconActive: "star" },
+];
 
 export default function App() {
   return (
@@ -40,20 +55,19 @@ function AppContent() {
       if (state.isConnected) {
         void syncPendingRuns(getValidAccessToken)
           .then((count) => {
-            if (count > 0) setSyncMessage(`${count} corrida(s) pendente(s) sincronizada(s).`);
+            if (count > 0) setSyncMessage(`${count} corrida(s) sincronizada(s).`);
           })
           .catch(() => undefined);
       }
     });
-    return () => {
-      unsub();
-    };
+    return () => { unsub(); };
   }, [getValidAccessToken]);
 
   useEffect(() => {
     void (async () => {
       if (!Device.isDevice) return;
       try {
+        const Notifications = await import("expo-notifications");
         const { status: existingStatus } = await Notifications.getPermissionsAsync();
         let finalStatus = existingStatus;
         if (existingStatus !== "granted") {
@@ -65,7 +79,7 @@ function AppContent() {
         const token = await getValidAccessToken();
         await registerPushToken(token, tokenResponse.data);
       } catch {
-        // Push registration is best-effort and should not block app usage.
+        // best-effort
       }
     })();
   }, [getValidAccessToken]);
@@ -73,7 +87,7 @@ function AppContent() {
   if (!isReady) {
     return (
       <View style={styles.loading}>
-        <Text style={styles.loadingText}>Carregando sessão...</Text>
+        <Text style={styles.loadingText}>Carregando...</Text>
       </View>
     );
   }
@@ -84,66 +98,53 @@ function AppContent() {
 
   return (
     <ActiveRunSessionProvider>
-      <View style={styles.tabs}>
-          <Pressable
-            style={[styles.tab, tab === "run" && styles.tabActive]}
-            onPress={() => setTab("run")}
+      <View style={styles.root}>
+        {syncMessage ? (
+          <View style={styles.syncBanner}>
+            <Text style={styles.syncText}>{syncMessage}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.body}>
+          {tab === "run"       ? <ActiveRunScreen />  : null}
+          {tab === "detail"    ? <RunDetailScreen />  : null}
+          {tab === "dashboard" ? <DashboardScreen />  : null}
+          {tab === "profile"   ? <ProfileScreen />    : null}
+          {tab === "social"    ? <SocialScreen />     : null}
+          {tab === "upgrade"   ? <UpgradeScreen />    : null}
+        </View>
+
+        {/* Glass tab bar */}
+        <View style={styles.tabBarContainer}>
+          <View style={styles.tabBarOverlay} />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabBarContent}
           >
-            <Text style={[styles.tabText, tab === "run" && styles.tabTextActive]}>Corrida</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "detail" && styles.tabActive]}
-            onPress={() => setTab("detail")}
-          >
-            <Text style={[styles.tabText, tab === "detail" && styles.tabTextActive]}>Última</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "dashboard" && styles.tabActive]}
-            onPress={() => setTab("dashboard")}
-          >
-            <Text style={[styles.tabText, tab === "dashboard" && styles.tabTextActive]}>Dashboard</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "profile" && styles.tabActive]}
-            onPress={() => setTab("profile")}
-          >
-            <Text style={[styles.tabText, tab === "profile" && styles.tabTextActive]}>Perfil</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "public" && styles.tabActive]}
-            onPress={() => setTab("public")}
-          >
-            <Text style={[styles.tabText, tab === "public" && styles.tabTextActive]}>Público</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "demo" && styles.tabActive]}
-            onPress={() => setTab("demo")}
-          >
-            <Text style={[styles.tabText, tab === "demo" && styles.tabTextActive]}>GPS demo</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "social" && styles.tabActive]}
-            onPress={() => setTab("social")}
-          >
-            <Text style={[styles.tabText, tab === "social" && styles.tabTextActive]}>Social</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, tab === "upgrade" && styles.tabActive]}
-            onPress={() => setTab("upgrade")}
-          >
-            <Text style={[styles.tabText, tab === "upgrade" && styles.tabTextActive]}>Premium</Text>
-          </Pressable>
-      </View>
-      <View style={styles.body}>
-        {syncMessage ? <Text style={styles.syncText}>{syncMessage}</Text> : null}
-        {tab === "run" ? <ActiveRunScreen /> : null}
-        {tab === "detail" ? <RunDetailScreen /> : null}
-        {tab === "dashboard" ? <DashboardScreen /> : null}
-        {tab === "profile" ? <ProfileScreen /> : null}
-        {tab === "public" ? <PublicProfileScreen /> : null}
-        {tab === "social" ? <SocialScreen /> : null}
-        {tab === "upgrade" ? <UpgradeScreen /> : null}
-        {tab === "demo" ? <HomeGPSDemo /> : null}
+            {TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <Pressable
+                  key={t.id}
+                  style={styles.tabItem}
+                  onPress={() => setTab(t.id)}
+                >
+                  <View style={[styles.tabIconWrap, active && styles.tabIconWrapActive]}>
+                    <Ionicons
+                      name={(active ? t.iconActive : t.icon) as any}
+                      size={22}
+                      color={active ? colors.accent : colors.textTertiary}
+                    />
+                  </View>
+                  <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
+                    {t.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
     </ActiveRunSessionProvider>
   );
@@ -152,47 +153,81 @@ function AppContent() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#111827",
-  },
-  tabs: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    borderBottomWidth: 1,
-    borderBottomColor: "#374151",
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  tabActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: "#10b981",
-  },
-  tabText: {
-    color: "#6b7280",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  tabTextActive: {
-    color: "#f9fafb",
-  },
-  body: {
-    flex: 1,
+    backgroundColor: colors.bg,
   },
   loading: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.bg,
   },
   loadingText: {
-    color: "#9ca3af",
+    color: colors.textSecondary,
     fontSize: 16,
   },
-  syncText: {
-    color: "#6ee7b7",
-    textAlign: "center",
-    fontSize: 12,
+  root: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  syncBanner: {
+    backgroundColor: colors.accentDim,
     paddingVertical: 6,
+    paddingHorizontal: 16,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors.accent,
+  },
+  syncText: {
+    color: colors.accent,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  body: {
+    flex: 1,
+    paddingBottom: 72,
+  },
+  tabBarContainer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 72,
+    borderTopWidth: 0.5,
+    borderTopColor: colors.border,
+    overflow: "hidden",
+  },
+  tabBarOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  tabBarContent: {
+    flexDirection: "row",
+    paddingHorizontal: 8,
+    alignItems: "center",
+    height: 72,
+  },
+  tabItem: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    gap: 3,
+  },
+  tabIconWrap: {
+    width: 36,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.sm,
+  },
+  tabIconWrapActive: {
+    backgroundColor: colors.accentDim,
+  },
+  tabLabel: {
+    color: colors.textTertiary,
+    fontSize: 10,
+    fontWeight: "500",
+  },
+  tabLabelActive: {
+    color: colors.accent,
+    fontWeight: "600",
   },
 });
