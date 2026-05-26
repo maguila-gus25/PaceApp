@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { colors, radius } from '../theme';
 
@@ -9,10 +8,9 @@ interface Props {
   elevated?: boolean;
 }
 
-export function GlassCard({ children, style, intensity = 20, elevated = false }: Props) {
+export function GlassCard({ children, style, elevated = false }: Props) {
   return (
     <View style={[styles.wrapper, style]}>
-      <BlurView intensity={intensity} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={[styles.overlay, elevated && styles.overlayElevated]} />
       <View style={styles.content}>{children}</View>
     </View>

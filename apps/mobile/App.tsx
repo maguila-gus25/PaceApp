@@ -1,4 +1,5 @@
 import { StatusBar } from "expo-status-bar";
+import Constants from "expo-constants";
 import * as Device from "expo-device";
 import NetInfo from "@react-native-community/netinfo";
 import { Ionicons } from "@expo/vector-icons";
@@ -66,6 +67,7 @@ function AppContent() {
   useEffect(() => {
     void (async () => {
       if (!Device.isDevice) return;
+      if (Constants.appOwnership === "expo") return;
       try {
         const Notifications = await import("expo-notifications");
         const { status: existingStatus } = await Notifications.getPermissionsAsync();

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Polyline } from "react-native-maps";
 import { G, Rect, Svg, Text as SvgText } from "react-native-svg";
 import { GlassButton } from "../components/GlassButton";
@@ -173,7 +173,7 @@ export function RunDetailScreen() {
               latitudeDelta: 0.02,
               longitudeDelta: 0.02,
             }}
-            mapType="mutedStandard"
+            mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
           >
             <Polyline coordinates={coordinates} strokeColor={colors.accent} strokeWidth={4} />
           </MapView>

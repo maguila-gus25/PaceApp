@@ -1,6 +1,5 @@
-import { BlurView } from "expo-blur";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { GlassButton } from "../components/GlassButton";
 import { GlassCard } from "../components/GlassCard";
@@ -124,7 +123,7 @@ export function ActiveRunScreen() {
               }
             : undefined
         }
-        mapType="mutedStandard"
+        mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
       >
         {mapCoordinates.length > 1 && (
           <Polyline coordinates={mapCoordinates} strokeColor={colors.accent} strokeWidth={4} />
@@ -135,7 +134,7 @@ export function ActiveRunScreen() {
       {/* Status badge */}
       <View style={styles.badgeRow}>
         <View style={styles.badge}>
-          <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} />
           <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
           <Text style={[styles.badgeText, { color: statusColor }]}>{statusLabel}</Text>
         </View>
@@ -143,7 +142,7 @@ export function ActiveRunScreen() {
 
       {/* Bottom glass panel */}
       <View style={styles.panel}>
-        <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.75)' }]} />
         <View style={styles.panelOverlay} />
 
         {/* Timer */}
