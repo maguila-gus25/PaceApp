@@ -10,3 +10,12 @@ coverage
 .expo
 .expo-shared
 apps/api/prisma/dev.db
+
+# Android signing / build artifacts
+*.keystore
+*.jks
+android/app/debug.keystore
+
+# Claude Code (local only)
+.claude
+CLAUDE.md
