@@ -16,28 +16,28 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.57.0",
     "@aws-sdk/client-s3": "^3.1039.0",
     "@aws-sdk/client-sns": "^3.1039.0",
     "@aws-sdk/s3-request-presigner": "^3.1039.0",
-    "@anthropic-ai/sdk": "^0.57.0",
-    "@fastify/cors": "latest",
-    "@fastify/swagger": "latest",
-    "@fastify/swagger-ui": "latest",
+    "@fastify/cors": "*",
+    "@fastify/swagger": "*",
+    "@fastify/swagger-ui": "*",
     "@prisma/client": "^6.15.0",
     "bcryptjs": "^3.0.2",
-    "dotenv": "^16.4.7",
-    "fastify": "latest",
     "bullmq": "^5.58.0",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.12.1",
     "ioredis": "^5.8.1",
     "jose": "^6.0.10",
     "stripe": "^18.5.0",
-    "zod": "latest"
+    "zod": "*"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "latest",
+    "@types/node": "*",
     "prisma": "^6.15.0",
-    "tsx": "latest",
-    "typescript": "latest"
+    "tsx": "*",
+    "typescript": "*"
   }
 }
